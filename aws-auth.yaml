@@ -9,8 +9,8 @@ data:
   mapUsers: |
     - groups:
       - roboshop-trainee
-      userarn: arn:aws:iam::315069654700:user/suresh
-      username: suresh
+      userarn: arn:aws:iam::315069654700:user/rachel
+      username: rachel
 kind: ConfigMap
 metadata:
   creationTimestamp: "2025-08-06T01:47:38Z"

@@ -1,75 +1,80 @@
+# RBAC API version for Role/RoleBinding/ClusterRole resources
 apiVersion: rbac.authorization.k8s.io/v1
+
+# Creating Role with read-only permissions on pods in roboshop namespace
 kind: Role
 metadata:
-  namespace: roboshop
-  name: roboshop-trainee
+  namespace: roboshop          # Role applies only inside this namespace
+  name: roboshop-trainee       # Role name
 rules:
-- apiGroups: [""] # "" indicates the core API group
-  resources: ["pods"] # nouns
-  verbs: ["get", "watch", "list"] # actions
+- apiGroups: [""]              # Core API group (pods, services, configmaps, etc.)
+  resources: ["pods"]          # Resource type this role controls (Nouns like pods, services, deployments)
+  verbs: ["get", "watch", "list"]  # Read-only permissions on pods (Actions like get, list, watch, create, update, delete)
 
 ---
+# Creating Role for junior users with more permissions
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   namespace: roboshop
   name: roboshop-junior
 rules:
-- apiGroups: [""] # "" indicates the core API group
-  resources: ["pods"] # nouns
-  verbs: ["get", "watch", "list","create"] # actions
-- apiGroups: ["apps"]
-  #
-  # at the HTTP level, the name of the resource for accessing Deployment
-  # objects is "deployments"
-  resources: ["deployments"]
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "watch", "list", "create"]  # Can read + create pods (Actions like get, list, watch, create, update, delete)
+- apiGroups: ["apps"]         # API group for deployments/statefulsets/etc.
+  resources: ["deployments"]  # Deployment resource
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"] # Full CRUD on deployments in roboshop namespace
+
 ---
+# Creating Admin-like Role (full access within roboshop only)
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   namespace: roboshop
   name: roboshop-lead
 rules:
-- apiGroups: ["*"] # "" indicates the core API group
-  resources: ["*"] # nouns
-  verbs: ["*"] # actions
+- apiGroups: ["*"]            # All API groups
+  resources: ["*"]            # All resource types
+  verbs: ["*"]                # All actions
+
 ---
+# Creating RoleBinding = assigns a Role (or ClusterRole) to a user allowing them to read pods in roboshop namespace. 
 apiVersion: rbac.authorization.k8s.io/v1
-# This role binding allows "jane" to read pods in the "default" namespace.
-# You need to already have a Role named "pod-reader" in that namespace.
 kind: RoleBinding
 metadata:
-  name: suresh
+  name: rachel
   namespace: roboshop
 subjects:
 # You can specify more than one "subject"
 - kind: User
-  name: suresh # "name" is case sensitive
+  name: rachel # "name" is case sensitive
   apiGroup: rbac.authorization.k8s.io
-roleRef:
-  # "roleRef" specifies the binding to a Role / ClusterRole
-  kind: Role #this must be Role or ClusterRole
-  name:  roboshop-lead # this must match the name of the Role or ClusterRole you wish to bind to
+roleRef: # specifies the binding to a Role / ClusterRole
+  kind: Role                  # This must be Role or ClusterRole
+  name: roboshop-lead         # Name of the Role you wish to bind
   apiGroup: rbac.authorization.k8s.io
+
 ---
+# Creating ClusterRole = cluster-scoped permissions (not limited to one namespace). Allows read-only access to PersistentVolumes across the entire cluster.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: roboshop-cluster
 rules:
 - apiGroups: [""]
-  resources: ["persistentvolumes"]
-  verbs: ["get", "list", "watch"]
+  resources: ["persistentvolumes"]  # Cluster-scoped storage resources
+  verbs: ["get", "list", "watch"]   # Read-only PV access
+
 ---
+# Creating ClusterRoleBinding = assigns ClusterRole across the whole cluster
 apiVersion: rbac.authorization.k8s.io/v1
-# This cluster role binding allows anyone in the "manager" group to read secrets in any namespace.
 kind: ClusterRoleBinding
 metadata:
   name: roboshop-cluster
 subjects:
 - kind: User
-  name: suresh # Name is case sensitive
+  name: rachel
   apiGroup: rbac.authorization.k8s.io
 roleRef:
   kind: ClusterRole

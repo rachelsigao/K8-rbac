@@ -1,41 +1,42 @@
+# RBAC object: defines permissions inside the roboshop namespace
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  namespace: roboshop
-  name: sa-reader
+  namespace: roboshop          # Role applies only in roboshop namespace
+  name: sa-reader              # Role name referenced by RoleBinding
 rules:
-- apiGroups: ["*"] # "" indicates the core API group
-  resources: ["*"] # nouns
-  verbs: ["get", "watch", "list"] # actions
+- apiGroups: ["*"]             # All API groups (core + named groups)
+  resources: ["*"]             # All resource types in the namespace
+  verbs: ["get", "watch", "list"]   # Read-only actions
+
 ---
+# Binds the Role above to a ServiceAccount (not to user or group). This allows pods using this ServiceAccount to have the permissions defined in the Role.
 apiVersion: rbac.authorization.k8s.io/v1
-# This role binding allows "jane" to read pods in the "default" namespace.
-# You need to already have a Role named "pod-reader" in that namespace.
 kind: RoleBinding
 metadata:
-  name: sa-reader
-  namespace: roboshop
+  name: sa-reader              # Binding name (can be same as role, but independent object)
+  namespace: roboshop          # Binding is effective only in roboshop namespace
 subjects:
-# You can specify more than one "subject"
 - kind: ServiceAccount
-  name: roboshop-mysql-secret-reader # "name" is case sensitive
-  namespace: roboshop
+  name: roboshop-mysql-secret-reader   # Name of the ServiceAccount receiving permissions
+  namespace: roboshop                  # Namespace where that ServiceAccount exists
 roleRef:
-  # "roleRef" specifies the binding to a Role / ClusterRole
-  kind: Role #this must be Role or ClusterRole
-  name:  sa-reader # this must match the name of the Role or ClusterRole you wish to bind to
+  kind: Role                    # Refers to a namespaced Role (or ClusterRole)
+  name: sa-reader               # Must exactly match Role metadata.name
   apiGroup: rbac.authorization.k8s.io
+
 ---
+# This Pod uses this ServiceAccount, which has permissions to read secrets in the "roboshop" namespace.
 apiVersion: v1
 kind: Pod
 metadata:
   name: aws-cli
   namespace: roboshop
   labels:
-    purpose: sa
+    purpose: sa                 # Optional label for identification/filtering
 spec:
   serviceAccount: roboshop-mysql-secret-reader
   containers:
   - name: awscli
     image: amazon/aws-cli
-    command: ["sleep","10000"]
+    command: ["sleep","10000"]  # Keeps container running for manual exec/testing
